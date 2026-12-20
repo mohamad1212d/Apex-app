@@ -1,0 +1,6 @@
+{
+  "name": "Apex Print Studio",
+  "description": "Professional Windows 11 image printing studio with a complete downloadable .NET 10 WPF Visual Studio solution and live interactive print workbench.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

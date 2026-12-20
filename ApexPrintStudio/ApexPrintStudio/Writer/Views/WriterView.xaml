@@ -1,0 +1,454 @@
+<UserControl x:Class="ApexPrintStudio.Writer.Views.WriterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource CanvasBgBrush}"
+             Foreground="{DynamicResource TextPrimaryBrush}"
+             KeyDown="OnWriterKeyDown">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="30" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Ribbon Tab Headers & Canvas Mode Switcher -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SurfaceBgBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="14,6,14,4">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Canvas:" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Button Content="Page Editor" Command="{Binding SwitchCanvasModeCommand}" CommandParameter="PageEditor" Style="{StaticResource GhostButtonStyle}" FontSize="11.5" Padding="8,3" Margin="0,0,2,0" />
+                    <Button Content="Split View" Command="{Binding SwitchCanvasModeCommand}" CommandParameter="SplitView" Style="{StaticResource SecondaryButtonStyle}" FontSize="11.5" Padding="8,3" Margin="0,0,2,0" />
+                    <Button Content="Print Layout" Command="{Binding SwitchCanvasModeCommand}" CommandParameter="PrintLayout" Style="{StaticResource GhostButtonStyle}" FontSize="11.5" Padding="8,3" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Home" Command="{Binding SwitchRibbonCommand}" CommandParameter="Home" Style="{StaticResource GhostButtonStyle}" Margin="0,0,6,0" FontWeight="SemiBold" />
+                    <Button Content="Insert" Command="{Binding SwitchRibbonCommand}" CommandParameter="Insert" Style="{StaticResource GhostButtonStyle}" Margin="0,0,6,0" FontWeight="SemiBold" />
+                    <Button Content="Layout" Command="{Binding SwitchRibbonCommand}" CommandParameter="Layout" Style="{StaticResource GhostButtonStyle}" Margin="0,0,6,0" FontWeight="SemiBold" />
+                    <Button Content="View" Command="{Binding SwitchRibbonCommand}" CommandParameter="View" Style="{StaticResource GhostButtonStyle}" Margin="0,0,6,0" FontWeight="SemiBold" />
+                    <Button Content="Export" Command="{Binding SwitchRibbonCommand}" CommandParameter="Export" Style="{StaticResource GhostButtonStyle}" FontWeight="SemiBold" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Row 1: Ribbon Tool Strip -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource SurfaceBgBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="14,8"
+                MinHeight="56">
+            <Grid>
+                <!-- HOME RIBBON -->
+                <WrapPanel Visibility="{Binding IsHomeRibbon, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center">
+                    <Button Content="New" Command="{Binding NewDocumentCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
+                    <Button Content="Open" Command="{Binding OpenDocumentCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
+                    <Button Content="Save" Command="{Binding SaveDocumentCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
+                    <Button Content="Save As" Command="{Binding SaveAsDocumentCommand}" Style="{StaticResource GhostButtonStyle}" Margin="0,0,10,0" />
+
+                    <Rectangle Width="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="0,2,10,2" />
+
+                    <Button Content="Undo" Click="OnUndoClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,2,0" ToolTip="Undo (Ctrl+Z)" />
+                    <Button Content="Redo" Click="OnRedoClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,2,0" ToolTip="Redo (Ctrl+Y)" />
+                    <Button Content="Cut" Click="OnCutClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,2,0" />
+                    <Button Content="Copy" Click="OnCopyClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,2,0" />
+                    <Button Content="Paste" Click="OnPasteClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,2,0" />
+                    <Button Content="Select All" Click="OnSelectAllClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,10,0" />
+
+                    <Rectangle Width="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="0,2,10,2" />
+
+                    <ComboBox x:Name="HeadingStyleCombo"
+                              Width="104"
+                              ItemsSource="{Binding HeadingStyles}"
+                              SelectedItem="{Binding SelectedHeadingStyle}"
+                              SelectionChanged="OnHeadingStyleChanged"
+                              Margin="0,0,6,0"
+                              ToolTip="Paragraph Heading Style (exported to DOCX &amp; PDF)" />
+                    <ComboBox Width="136"
+                              ItemsSource="{Binding AvailableFonts}"
+                              SelectedItem="{Binding SelectedFontFamily}"
+                              SelectionChanged="OnFontFamilyChanged"
+                              Margin="0,0,6,0"
+                              ToolTip="Font Family" />
+                    <ComboBox Width="64"
+                              ItemsSource="{Binding FontSizes}"
+                              SelectedItem="{Binding SelectedFontSizePt}"
+                              SelectionChanged="OnFontSizeChanged"
+                              Margin="0,0,8,0"
+                              ToolTip="Font Size (pt)" />
+
+                    <Button Content="B" FontWeight="Bold" Click="OnBoldClick" Style="{StaticResource SecondaryButtonStyle}" MinWidth="32" Margin="0,0,3,0" ToolTip="Bold (Ctrl+B)" />
+                    <Button Content="I" FontStyle="Italic" Click="OnItalicClick" Style="{StaticResource SecondaryButtonStyle}" MinWidth="32" Margin="0,0,3,0" ToolTip="Italic (Ctrl+I)" />
+                    <Button Click="OnUnderlineClick" Style="{StaticResource SecondaryButtonStyle}" MinWidth="32" Margin="0,0,3,0" ToolTip="Underline (Ctrl+U)">
+                        <TextBlock Text="U" TextDecorations="Underline" />
+                    </Button>
+                    <Button Click="OnStrikethroughClick" Style="{StaticResource SecondaryButtonStyle}" MinWidth="32" Margin="0,0,8,0" ToolTip="Strikethrough">
+                        <TextBlock Text="S" TextDecorations="Strikethrough" />
+                    </Button>
+
+                    <ComboBox x:Name="TextColorCombo" Width="92" SelectionChanged="OnTextColorChanged" Margin="0,0,4,0" ToolTip="Text Color">
+                        <ComboBoxItem Content="Black" Tag="#111827" IsSelected="True" />
+                        <ComboBoxItem Content="Slate" Tag="#475569" />
+                        <ComboBoxItem Content="Blue" Tag="#1D4ED8" />
+                        <ComboBoxItem Content="Crimson" Tag="#B91C1C" />
+                        <ComboBoxItem Content="Green" Tag="#15803D" />
+                        <ComboBoxItem Content="Amber" Tag="#B45309" />
+                    </ComboBox>
+
+                    <ComboBox x:Name="HighlightCombo" Width="100" SelectionChanged="OnHighlightChanged" Margin="0,0,8,0" ToolTip="Highlight Color">
+                        <ComboBoxItem Content="No Highlight" Tag="Transparent" IsSelected="True" />
+                        <ComboBoxItem Content="Yellow" Tag="#FEF08A" />
+                        <ComboBoxItem Content="Green" Tag="#BBF7D0" />
+                        <ComboBoxItem Content="Cyan" Tag="#A5F3FC" />
+                        <ComboBoxItem Content="Pink" Tag="#FBCFE8" />
+                        <ComboBoxItem Content="Light Gray" Tag="#E5E7EB" />
+                    </ComboBox>
+
+                    <Rectangle Width="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="0,2,10,2" />
+
+                    <Button Content="Left" Click="OnAlignLeftClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,2,0" />
+                    <Button Content="Center" Click="OnAlignCenterClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,2,0" />
+                    <Button Content="Right" Click="OnAlignRightClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,2,0" />
+                    <Button Content="Justify" Click="OnAlignJustifyClick" Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0" />
+
+                    <Button Content="• List" Click="OnBulletListClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
+                    <Button Content="1. List" Click="OnNumberListClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" />
+
+                    <Button Content="Find / Replace" Command="{Binding ToggleFindBarCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                </WrapPanel>
+
+                <!-- INSERT RIBBON -->
+                <WrapPanel Visibility="{Binding IsInsertRibbon, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center">
+                    <Button Content="Insert Image…" Click="OnInsertImageClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                    <Button Content="Insert 3×3 Table" Click="OnInsertTableClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                    <Button Content="Horizontal Rule" Click="OnInsertRuleClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                    <Button Content="Page Break" Click="OnInsertPageBreakClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                    <Button Content="Date &amp; Time" Click="OnInsertDateClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0" />
+                    <Button Content="Document Properties…" Command="{Binding EditMetadataCommand}" Style="{StaticResource GhostButtonStyle}" />
+                </WrapPanel>
+
+                <!-- LAYOUT RIBBON -->
+                <WrapPanel Visibility="{Binding IsLayoutRibbon, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center">
+                    <TextBlock Text="Paper:" Style="{StaticResource FieldLabelStyle}" Margin="0,0,6,0" />
+                    <ComboBox Width="90" ItemsSource="{Binding PaperSizes}" SelectedItem="{Binding ActiveTab.Layout.PaperSize}" Margin="0,0,10,0" />
+
+                    <TextBlock Text="Orientation:" Style="{StaticResource FieldLabelStyle}" Margin="0,0,6,0" />
+                    <ComboBox Width="100" ItemsSource="{Binding Orientations}" SelectedItem="{Binding ActiveTab.Layout.Orientation}" Margin="0,0,10,0" />
+
+                    <TextBlock Text="Margins (mm):" Style="{StaticResource FieldLabelStyle}" Margin="0,0,6,0" />
+                    <TextBlock Text="T" FontSize="11" VerticalAlignment="Center" Margin="0,0,3,0" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBox Width="42" Text="{Binding ActiveTab.Layout.MarginTopMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" />
+                    <TextBlock Text="B" FontSize="11" VerticalAlignment="Center" Margin="0,0,3,0" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBox Width="42" Text="{Binding ActiveTab.Layout.MarginBottomMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" />
+                    <TextBlock Text="L" FontSize="11" VerticalAlignment="Center" Margin="0,0,3,0" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBox Width="42" Text="{Binding ActiveTab.Layout.MarginLeftMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,6,0" />
+                    <TextBlock Text="R" FontSize="11" VerticalAlignment="Center" Margin="0,0,3,0" Foreground="{DynamicResource TextMutedBrush}" />
+                    <TextBox Width="42" Text="{Binding ActiveTab.Layout.MarginRightMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,0" />
+
+                    <TextBlock Text="Line:" Style="{StaticResource FieldLabelStyle}" Margin="0,0,4,0" />
+                    <ComboBox Width="68" ItemsSource="{Binding LineSpacings}" SelectedItem="{Binding SelectedLineSpacing}" SelectionChanged="OnLineSpacingChanged" Margin="0,0,10,0" />
+
+                    <TextBlock Text="After (pt):" Style="{StaticResource FieldLabelStyle}" Margin="0,0,4,0" />
+                    <TextBox Width="42" Text="{Binding SelectedParagraphSpacingPt, UpdateSourceTrigger=PropertyChanged}" TextChanged="OnParagraphSpacingChanged" Margin="0,0,10,0" />
+
+                    <TextBlock Text="Header:" Style="{StaticResource FieldLabelStyle}" Margin="0,0,4,0" />
+                    <TextBox Width="120" Text="{Binding ActiveTab.Layout.HeaderText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+
+                    <TextBlock Text="Footer:" Style="{StaticResource FieldLabelStyle}" Margin="0,0,4,0" />
+                    <TextBox Width="120" Text="{Binding ActiveTab.Layout.FooterText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+
+                    <CheckBox Content="Page numbers" IsChecked="{Binding ActiveTab.Layout.ShowPageNumbers}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button Content="Metadata…" Command="{Binding EditMetadataCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                </WrapPanel>
+
+                <!-- VIEW RIBBON -->
+                <WrapPanel Visibility="{Binding IsViewRibbon, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center">
+                    <Button Content="Zoom Out" Command="{Binding ZoomOutCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
+                    <TextBlock Text="{Binding ActiveTab.ZoomLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="6,0" MinWidth="42" TextAlignment="Center" />
+                    <Button Content="Zoom In" Command="{Binding ZoomInCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                    <Button Content="Reset 100%" Command="{Binding ZoomResetCommand}" Style="{StaticResource GhostButtonStyle}" Margin="0,0,12,0" />
+
+                    <Rectangle Width="1" Fill="{DynamicResource BorderSubtleBrush}" Margin="0,2,12,2" />
+
+                    <TextBlock Text="Mode:" Style="{StaticResource FieldLabelStyle}" Margin="0,0,6,0" />
+                    <ComboBox Width="118" ItemsSource="{Binding CanvasModes}" SelectedItem="{Binding CanvasMode}" Margin="0,0,12,0" ToolTip="Choose editing and pagination layout mode" />
+
+                    <CheckBox Content="Show margin guides" IsChecked="{Binding ShowMarginGuides}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <CheckBox Content="Show header / footer" IsChecked="{Binding ShowHeaderFooterPreview}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Button Content="Refresh Pagination" Click="OnRefreshPaginationClick" Style="{StaticResource SecondaryButtonStyle}" />
+                </WrapPanel>
+
+                <!-- EXPORT RIBBON -->
+                <WrapPanel Visibility="{Binding IsExportRibbon, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center">
+                    <Button Content="Export to PDF…" Command="{Binding ExportPdfCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+                    <Button Content="Export to DOCX…" Command="{Binding ExportDocxCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" />
+                    <Button Content="Print Document" Command="{Binding PrintDocumentCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,12,0" />
+                    <CheckBox Content="Open PDF in default viewer after export" IsChecked="{Binding OpenPdfAfterExport}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <TextBlock Text="{Binding ActivePrinterName, StringFormat='Printer: {0}'}"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               VerticalAlignment="Center" />
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 2: Document Tabs -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource ElevatedBgBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="10,4">
+            <DockPanel>
+                <Button DockPanel.Dock="Right"
+                        Content="+ New Tab"
+                        Command="{Binding NewDocumentCommand}"
+                        Style="{StaticResource GhostButtonStyle}" />
+
+                <ItemsControl ItemsSource="{Binding OpenTabs}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource SurfaceBgBrush}"
+                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="10,4"
+                                    Margin="0,0,6,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="{Binding TabHeader}"
+                                            Click="OnTabSelectClick"
+                                            Tag="{Binding}"
+                                            Style="{StaticResource GhostButtonStyle}"
+                                            Padding="2,0"
+                                            FontSize="12" />
+                                    <Button Content="×"
+                                            Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Style="{StaticResource GhostButtonStyle}"
+                                            Padding="5,0,1,0"
+                                            FontSize="13" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+
+        <!-- Row 3: Collapsible Find & Replace Bar -->
+        <Border Grid.Row="3"
+                Visibility="{Binding IsFindBarOpen, Converter={StaticResource BoolToVis}}"
+                Background="{DynamicResource SurfaceBgBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="14,7">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Find:" Style="{StaticResource FieldLabelStyle}" Margin="0,0,6,0" />
+                <TextBox Width="180" Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,0" />
+                <TextBlock Text="Replace:" Style="{StaticResource FieldLabelStyle}" Margin="0,0,6,0" />
+                <TextBox Width="180" Text="{Binding ReplaceText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,0" />
+                <CheckBox Content="Match case" IsChecked="{Binding FindMatchCase}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button Content="Find Next" Click="OnFindNextClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                <Button Content="Replace" Click="OnReplaceClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                <Button Content="Replace All" Click="OnReplaceAllClick" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,10,0" />
+                <Button Content="Close" Command="{Binding CloseFindBarCommand}" Style="{StaticResource GhostButtonStyle}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Row 4: Page-Based Editing Workspace (Editor + Live Paginated DocumentPageView Sheets) -->
+        <Grid Grid.Row="4" Background="{DynamicResource CanvasBgBrush}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="EditorColumn" Width="*" />
+                <ColumnDefinition x:Name="SplitterColumn" Width="6" />
+                <ColumnDefinition x:Name="PreviewColumn" Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Column 0: Live Editable Paper Sheet with Margin Guides & Computed Page Break Dividers -->
+            <Grid Grid.Column="0"
+                  Visibility="{Binding IsPageEditorVisible, Converter={StaticResource BoolToVis}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="26" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0"
+                        Background="{DynamicResource ElevatedBgBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="12,0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="{Binding ActiveTab.Layout.PageSizeSummary}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Editable Page Canvas — live RichTextBox with margin guides &amp; page break lines"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <ScrollViewer Grid.Row="1"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto"
+                              Background="{DynamicResource CanvasBgBrush}"
+                              Padding="24">
+                    <Grid HorizontalAlignment="Center" VerticalAlignment="Top">
+                        <Border x:Name="PagePaperBorder"
+                                Background="White"
+                                BorderBrush="#CBD5E1"
+                                BorderThickness="1"
+                                Margin="0,4,0,28">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="22" ShadowDepth="5" Direction="270" Opacity="0.30" Color="Black" />
+                            </Border.Effect>
+                            <Border.LayoutTransform>
+                                <ScaleTransform ScaleX="{Binding ActiveTab.ZoomLevel, FallbackValue=1}"
+                                                ScaleY="{Binding ActiveTab.ZoomLevel, FallbackValue=1}" />
+                            </Border.LayoutTransform>
+
+                            <Grid x:Name="EditorPageGrid">
+                                <!-- Top Header Preview Band inside Top Margin -->
+                                <TextBlock x:Name="HeaderPreviewText"
+                                           Text="{Binding ActiveTab.Layout.HeaderText}"
+                                           Visibility="{Binding ShowHeaderFooterPreview, Converter={StaticResource BoolToVis}}"
+                                           FontSize="9.5"
+                                           Foreground="#64748B"
+                                           TextAlignment="Center"
+                                           VerticalAlignment="Top"
+                                           HorizontalAlignment="Stretch"
+                                           IsHitTestVisible="False"
+                                           Margin="24,8,24,0" />
+
+                                <!-- Margin Guide Box -->
+                                <Rectangle x:Name="MarginGuideRect"
+                                           Stroke="#60A5FA"
+                                           StrokeThickness="1"
+                                           StrokeDashArray="4 4"
+                                           Opacity="0.5"
+                                           IsHitTestVisible="False"
+                                           Visibility="{Binding ShowMarginGuides, Converter={StaticResource BoolToVis}}" />
+
+                                <!-- Live Editable WPF RichTextBox -->
+                                <RichTextBox x:Name="EditorBox"
+                                             Background="Transparent"
+                                             Foreground="#111827"
+                                             CaretBrush="#111827"
+                                             BorderThickness="0"
+                                             AcceptsReturn="True"
+                                             AcceptsTab="True"
+                                             IsDocumentEnabled="True"
+                                             SpellCheck.IsEnabled="True"
+                                             VerticalScrollBarVisibility="Disabled"
+                                             HorizontalScrollBarVisibility="Disabled"
+                                             TextChanged="OnEditorTextChanged" />
+
+                                <!-- Computed Real Page-Boundary Overlay -->
+                                <Canvas x:Name="PageBreakOverlayCanvas"
+                                        IsHitTestVisible="False"
+                                        ClipToBounds="True" />
+
+                                <!-- Bottom Footer Preview Band inside Bottom Margin -->
+                                <TextBlock x:Name="FooterPreviewText"
+                                           Visibility="{Binding ShowHeaderFooterPreview, Converter={StaticResource BoolToVis}}"
+                                           FontSize="9.5"
+                                           Foreground="#64748B"
+                                           TextAlignment="Center"
+                                           VerticalAlignment="Bottom"
+                                           HorizontalAlignment="Stretch"
+                                           IsHitTestVisible="False"
+                                           Margin="24,0,24,8" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Column 1: Resizable Split Divider -->
+            <GridSplitter Grid.Column="1"
+                          Width="6"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          ResizeBehavior="PreviousAndNext"
+                          Background="{DynamicResource BorderSubtleBrush}"
+                          Visibility="{Binding IsSplitView, Converter={StaticResource BoolToVis}}" />
+
+            <!-- Column 2: Real Stacked DocumentPageView Print Layout Sheets -->
+            <Grid Grid.Column="2"
+                  Visibility="{Binding IsPrintLayoutVisible, Converter={StaticResource BoolToVis}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="26" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0"
+                        Background="{DynamicResource ElevatedBgBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="12,0">
+                    <DockPanel>
+                        <TextBlock x:Name="PaginationBadgeText"
+                                   DockPanel.Dock="Right"
+                                   Text="1 page"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Paginated Print Layout — actual WPF DocumentPaginator sheets"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <ScrollViewer Grid.Row="1"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto"
+                              Background="{DynamicResource CanvasBgBrush}"
+                              Padding="24">
+                    <StackPanel x:Name="PaginatedPagesHost"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Top">
+                        <StackPanel.LayoutTransform>
+                            <ScaleTransform ScaleX="{Binding ActiveTab.ZoomLevel, FallbackValue=1}"
+                                            ScaleY="{Binding ActiveTab.ZoomLevel, FallbackValue=1}" />
+                        </StackPanel.LayoutTransform>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- Row 5: Writer Status Bar -->
+        <Border Grid.Row="5"
+                Background="{DynamicResource SurfaceBgBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,0">
+            <Grid>
+                <TextBlock Text="{Binding StatusLine}"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ActiveTab.FileFormatLabel}"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

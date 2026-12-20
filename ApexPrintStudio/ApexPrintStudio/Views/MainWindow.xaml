@@ -1,0 +1,536 @@
+<Window x:Class="ApexPrintStudio.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:ApexPrintStudio.Views"
+        xmlns:writer="clr-namespace:ApexPrintStudio.Writer.Views"
+        Title="Apex Print Studio"
+        Width="1440"
+        Height="860"
+        MinWidth="1080"
+        MinHeight="680"
+        AllowDrop="True"
+        DragOver="OnWindowDragOver"
+        Drop="OnWindowDrop"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource CanvasBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="56" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="30" />
+        </Grid.RowDefinitions>
+
+        <!-- Top Toolbar -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SurfaceBgBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="18,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="Apex Print Studio"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Button Content="Image Print Studio"
+                            Command="{Binding SwitchToPrintStudioCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Margin="0,0,6,0" />
+                    <Button Content="Apex Writer"
+                            Command="{Binding SwitchToWriterCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Margin="0,0,14,0" />
+                    <Button Content="Print Preview"
+                            Command="{Binding SwitchToPreviewCommand}"
+                            Visibility="{Binding IsPrintStudioMode, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource GhostButtonStyle}"
+                            Margin="0,0,4,0" />
+                    <Button Content="Image Inspector"
+                            Command="{Binding SwitchToInspectorCommand}"
+                            Visibility="{Binding IsPrintStudioMode, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource GhostButtonStyle}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="{Binding ThemeButtonLabel}"
+                            Command="{Binding ToggleThemeCommand}"
+                            Style="{StaticResource GhostButtonStyle}"
+                            Margin="0,0,10,0" />
+                    <Button Content="Print"
+                            Command="{Binding PrintCommand}"
+                            Visibility="{Binding IsPrintStudioMode, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            MinWidth="96" />
+                    <Button Content="Export PDF"
+                            Command="{Binding Writer.ExportPdfCommand}"
+                            Visibility="{Binding IsWriterMode, Converter={StaticResource BoolToVis}}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            MinWidth="104" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main 3-Pane Print Studio Workspace (shortcuts scoped here so Writer typing is never intercepted) -->
+        <Grid Grid.Row="1"
+              Focusable="True"
+              Visibility="{Binding IsPrintStudioMode, Converter={StaticResource BoolToVis}}">
+            <Grid.InputBindings>
+                <KeyBinding Key="O" Modifiers="Control" Command="{Binding ImportImagesCommand}" />
+                <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintCommand}" />
+                <KeyBinding Key="R" Command="{Binding RotateClockwiseCommand}" />
+                <KeyBinding Key="R" Modifiers="Shift" Command="{Binding RotateCounterClockwiseCommand}" />
+                <KeyBinding Key="Delete" Command="{Binding RemoveImageCommand}" />
+                <KeyBinding Key="Left" Command="{Binding PreviousPageCommand}" />
+                <KeyBinding Key="Right" Command="{Binding NextPageCommand}" />
+            </Grid.InputBindings>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" MinWidth="240" MaxWidth="380" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="340" MinWidth="290" MaxWidth="420" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT: Image Queue & Import -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource SurfaceBgBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="0,0,1,0">
+                <Grid Margin="14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <TextBlock Text="Images" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ImageCountLabel}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="0,12,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Content="Import Images" Command="{Binding ImportImagesCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                        <Button Grid.Column="2" Content="Import Folder" Command="{Binding ImportFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                    </Grid>
+
+                    <!-- Empty Dropzone -->
+                    <Border Grid.Row="2"
+                            Visibility="{Binding HasImages, Converter={StaticResource InverseBoolToVis}}"
+                            Background="{DynamicResource ElevatedBgBrush}"
+                            BorderBrush="{DynamicResource BorderStrongBrush}"
+                            BorderThickness="1.5"
+                            CornerRadius="12"
+                            Padding="20">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="Drop images here"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="JPG, JPEG, PNG, BMP, TIFF, WEBP"
+                                       FontSize="11"
+                                       Margin="0,6,0,0"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Reorderable Thumbnail List -->
+                    <ListBox x:Name="ImageQueueList"
+                             Grid.Row="2"
+                             ItemsSource="{Binding Images}"
+                             SelectedItem="{Binding SelectedImage, Mode=TwoWay}"
+                             Visibility="{Binding HasImages, Converter={StaticResource BoolToVis}}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             PreviewMouseLeftButtonDown="OnQueueMouseDown"
+                             MouseMove="OnQueueMouseMove"
+                             DragOver="OnQueueDragOver"
+                             Drop="OnQueueDrop">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource ElevatedBgBrush}"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="8"
+                                        Margin="0,0,0,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="52" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Width="52" Height="52" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource CanvasBgBrush}">
+                                            <Image Source="{Binding Thumbnail}"
+                                                   Stretch="UniformToFill"
+                                                   RenderTransformOrigin="0.5,0.5">
+                                                <Image.RenderTransform>
+                                                    <RotateTransform Angle="{Binding RotationDegrees}" />
+                                                </Image.RenderTransform>
+                                            </Image>
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding FileName}"
+                                                       FontSize="12"
+                                                       FontWeight="Medium"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding DimensionsLabel}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                       Margin="0,2,0,0" />
+                                        </StackPanel>
+
+                                        <Button Grid.Column="2"
+                                                Content="×"
+                                                ToolTip="Remove image"
+                                                FontSize="14"
+                                                Style="{StaticResource GhostButtonStyle}"
+                                                VerticalAlignment="Top"
+                                                Command="{Binding DataContext.RemoveImageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <Grid Grid.Row="3" Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0"
+                                Content="Auto-Orient All"
+                                Command="{Binding AutoOrientAllCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Margin="0,0,8,0" />
+                        <Button Grid.Column="1"
+                                Content="Clear All"
+                                Command="{Binding ClearAllCommand}"
+                                Style="{StaticResource GhostButtonStyle}" />
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- CENTER: Live Print Preview / Image Inspector -->
+            <Grid Grid.Column="1" Background="{DynamicResource CanvasBgBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="48" />
+                </Grid.RowDefinitions>
+
+                <!-- Print Preview Surface -->
+                <views:PrintPreviewControl Grid.Row="0"
+                                           PageLayout="{Binding CurrentPageLayout}"
+                                           Settings="{Binding Settings}"
+                                           Visibility="{Binding IsPreviewMode, Converter={StaticResource BoolToVis}}" />
+
+                <!-- Empty center hint -->
+                <StackPanel Grid.Row="0"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center"
+                            Visibility="{Binding HasImages, Converter={StaticResource InverseBoolToVis}}">
+                    <TextBlock Text="No pages to preview yet"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="Import images on the left or drag and drop files anywhere into this window."
+                               FontSize="13"
+                               Margin="0,6,0,0"
+                               HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+
+                <!-- Image Inspector Surface -->
+                <Grid Grid.Row="0" Visibility="{Binding IsInspectorMode, Converter={StaticResource BoolToVis}}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="24">
+                        <Image Source="{Binding InspectorBitmap}"
+                               Stretch="Uniform"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center">
+                            <Image.LayoutTransform>
+                                <ScaleTransform ScaleX="{Binding InspectorZoom}" ScaleY="{Binding InspectorZoom}" />
+                            </Image.LayoutTransform>
+                        </Image>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- Bottom Viewport Controls -->
+                <Border Grid.Row="1"
+                        Background="{DynamicResource SurfaceBgBrush}"
+                        BorderBrush="{DynamicResource BorderSubtleBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="16,0">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Rotate Left" Command="{Binding RotateCounterClockwiseCommand}" Style="{StaticResource GhostButtonStyle}" />
+                            <Button Content="Rotate Right" Command="{Binding RotateClockwiseCommand}" Style="{StaticResource GhostButtonStyle}" Margin="4,0,0,0" />
+                            <TextBlock Text="{Binding SelectedImage.AspectRatioLabel, StringFormat='Aspect: {0}'}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="14,0,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Visibility="{Binding IsPreviewMode, Converter={StaticResource BoolToVis}}">
+                            <Button Content="Previous" Command="{Binding PreviousPageCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                            <TextBlock Text="{Binding PageIndicatorText}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0" />
+                            <Button Content="Next" Command="{Binding NextPageCommand}" Style="{StaticResource SecondaryButtonStyle}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Visibility="{Binding IsInspectorMode, Converter={StaticResource BoolToVis}}">
+                            <Button Content="−" Command="{Binding ZoomOutCommand}" Style="{StaticResource SecondaryButtonStyle}" MinWidth="32" />
+                            <TextBlock Text="{Binding InspectorZoom, Converter={StaticResource DoubleToPercent}}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       Margin="10,0" />
+                            <Button Content="+" Command="{Binding ZoomInCommand}" Style="{StaticResource SecondaryButtonStyle}" MinWidth="32" />
+                            <Button Content="Fit" Command="{Binding FitZoomCommand}" Style="{StaticResource GhostButtonStyle}" Margin="6,0,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- RIGHT: Printing Settings Inspector -->
+            <Border Grid.Column="2"
+                    Background="{DynamicResource SurfaceBgBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="1,0,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="Printer" Style="{StaticResource SectionHeadingStyle}" Margin="0,0,0,6" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox ItemsSource="{Binding Printers}"
+                                      SelectedItem="{Binding SelectedPrinter}"
+                                      DisplayMemberPath="DisplayLabel" />
+                            <Button Grid.Column="1"
+                                    Content="Refresh"
+                                    Command="{Binding RefreshPrintersCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Margin="6,0,0,0" />
+                        </Grid>
+                        <TextBlock Text="{Binding SelectedPrinter.StatusText, StringFormat='Status: {0}'}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="0,5,0,0" />
+
+                        <TextBlock Text="Presets" Style="{StaticResource SectionHeadingStyle}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox ItemsSource="{Binding Presets}"
+                                      SelectedItem="{Binding SelectedPreset}"
+                                      DisplayMemberPath="Name" />
+                            <Button Grid.Column="1" Content="Load" Command="{Binding LoadPresetCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="4,0,0,0" />
+                            <Button Grid.Column="2" Content="Save" Command="{Binding SavePresetCommand}" Style="{StaticResource SecondaryButtonStyle}" Margin="4,0,0,0" />
+                            <Button Grid.Column="3" Content="Del" Command="{Binding DeletePresetCommand}" Style="{StaticResource GhostButtonStyle}" Margin="2,0,0,0" />
+                        </Grid>
+
+                        <TextBlock Text="Paper &amp; Orientation" Style="{StaticResource SectionHeadingStyle}" />
+                        <ComboBox ItemsSource="{Binding AvailablePaperSizes}"
+                                  SelectedItem="{Binding SelectedPaperSize}" />
+
+                        <Grid Margin="0,8,0,0" Visibility="{Binding IsCustomPaperSize, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Width (mm)" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding Settings.CustomPaperWidthMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Height (mm)" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding Settings.CustomPaperHeightMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Orientation" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox ItemsSource="{Binding OrientationModes}" SelectedItem="{Binding Settings.Orientation}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Color Mode" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox ItemsSource="{Binding ColorModes}" SelectedItem="{Binding Settings.ColorMode}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="90" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Print Quality" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox ItemsSource="{Binding QualityOptions}" SelectedItem="{Binding Settings.Quality}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Copies" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding Settings.Copies, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Layout &amp; Grid" Style="{StaticResource SectionHeadingStyle}" />
+                        <ComboBox ItemsSource="{Binding LayoutModes}" SelectedItem="{Binding Settings.LayoutMode}" />
+
+                        <Grid Margin="0,8,0,0"
+                              Visibility="{Binding Settings.LayoutMode, Converter={StaticResource EnumEqualsToVis}, ConverterParameter=CustomGrid}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Columns" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding Settings.CustomColumns, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Rows" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding Settings.CustomRows, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Scaling" Style="{StaticResource SectionHeadingStyle}" />
+                        <ComboBox ItemsSource="{Binding ScaleModes}" SelectedItem="{Binding Settings.ScaleMode}" />
+
+                        <Grid Margin="0,8,0,0"
+                              Visibility="{Binding Settings.ScaleMode, Converter={StaticResource EnumEqualsToVis}, ConverterParameter=CustomSize}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Image W (mm)" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding Settings.CustomImageWidthMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Image H (mm)" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding Settings.CustomImageHeightMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Margins &amp; Spacing (mm)" Style="{StaticResource SectionHeadingStyle}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Top" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                <TextBox Text="{Binding Settings.MarginTopMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Bottom" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                <TextBox Text="{Binding Settings.MarginBottomMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Left" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                <TextBox Text="{Binding Settings.MarginLeftMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="Right" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" />
+                                <TextBox Text="{Binding Settings.MarginRightMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Margin="0,8,0,0">
+                            <TextBlock Text="Spacing Between Images (mm)" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBox Text="{Binding Settings.ImageSpacingMm, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <TextBlock Text="Placement &amp; Finishing" Style="{StaticResource SectionHeadingStyle}" />
+                        <CheckBox Content="Center image on page" IsChecked="{Binding Settings.CenterImage}" />
+                        <CheckBox Content="Preserve aspect ratio" IsChecked="{Binding Settings.PreserveAspectRatio}" />
+                        <CheckBox Content="Auto-rotate to fit cell" IsChecked="{Binding Settings.AutoRotateToFit}" />
+                        <CheckBox Content="Add border around images" IsChecked="{Binding Settings.ShowBorder}" />
+                        <CheckBox Content="Show filename label" IsChecked="{Binding Settings.ShowFileName}" />
+                        <CheckBox Content="Show file date" IsChecked="{Binding Settings.ShowFileDate}" />
+                        <CheckBox Content="Show image caption" IsChecked="{Binding Settings.ShowCaption}" />
+                        <CheckBox Content="Number pages on multi-page jobs" IsChecked="{Binding Settings.ShowPageNumbers}" />
+
+                        <StackPanel Margin="0,12,0,6" Visibility="{Binding SelectedImage, Converter={StaticResource NullToVis}}">
+                            <TextBlock Text="Selected Image Caption" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBox Text="{Binding SelectedImage.Caption, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- Apex Writer Document Editor Module -->
+        <writer:WriterView Grid.Row="1"
+                           DataContext="{Binding Writer}"
+                           Visibility="{Binding DataContext.IsWriterMode, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+
+        <!-- Bottom Status Bar -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource SurfaceBgBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,0">
+            <Grid>
+                <TextBlock Text="{Binding StatusMessage}"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SelectedImage.FileName}"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

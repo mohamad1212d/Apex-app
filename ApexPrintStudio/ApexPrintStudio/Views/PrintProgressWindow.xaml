@@ -1,0 +1,54 @@
+<Window x:Class="ApexPrintStudio.Views.PrintProgressWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Printing — Apex Print Studio"
+        Width="440"
+        Height="210"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{DynamicResource SurfaceBgBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="Sending Print Job"
+                   FontSize="16"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimaryBrush}" />
+
+        <TextBlock Grid.Row="1"
+                   Margin="0,8,0,14"
+                   Text="{Binding StatusMessage}"
+                   TextWrapping="Wrap"
+                   FontSize="13"
+                   Foreground="{DynamicResource TextSecondaryBrush}" />
+
+        <ProgressBar Grid.Row="2"
+                     Height="8"
+                     VerticalAlignment="Top"
+                     Minimum="0"
+                     Maximum="100"
+                     Value="{Binding ProgressPercent, Mode=OneWay}"
+                     Foreground="{DynamicResource AccentBrush}"
+                     Background="{DynamicResource ElevatedBgBrush}"
+                     BorderThickness="0" />
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Visibility="{Binding IsCompleted, Converter={StaticResource InverseBoolToVis}}"
+                    MinWidth="88" />
+            <Button Content="Close"
+                    Click="OnCloseClicked"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}"
+                    MinWidth="88" />
+        </StackPanel>
+    </Grid>
+</Window>
