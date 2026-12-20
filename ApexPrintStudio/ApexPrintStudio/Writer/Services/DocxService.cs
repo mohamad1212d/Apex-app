@@ -26,6 +26,8 @@ using WpfTableRowGroup = System.Windows.Documents.TableRowGroup;
 using WpfTableColumn = System.Windows.Documents.TableColumn;
 using WpfFontFamily = System.Windows.Media.FontFamily;
 using WpfColor = System.Windows.Media.Color;
+using WpfTextAlignment = System.Windows.TextAlignment;
+using OpenXmlDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 
 namespace ApexPrintStudio.Writer.Services;
 
@@ -253,9 +255,9 @@ public sealed class DocxService
         {
             Val = p.Alignment switch
             {
-                TextAlignment.Center => JustificationValues.Center,
-                TextAlignment.Right => JustificationValues.Right,
-                TextAlignment.Justify => JustificationValues.Both,
+                WpfTextAlignment.Center => JustificationValues.Center,
+                WpfTextAlignment.Right => JustificationValues.Right,
+                WpfTextAlignment.Justify => JustificationValues.Both,
                 _ => JustificationValues.Left
             }
         });
@@ -299,8 +301,8 @@ public sealed class DocxService
                 rPr.Append(new RunFonts { Ascii = run.FontFamily, HighAnsi = run.FontFamily, ComplexScript = run.FontFamily });
             if (run.FontSizePt > 1)
                 rPr.Append(new Wp.FontSize { Val = Math.Round(run.FontSizePt * 2).ToString() });
-            if (run.Bold) rPr.Append(new Bold());
-            if (run.Italic) rPr.Append(new Italic());
+            if (run.Bold) rPr.Append(new Wp.Bold());
+            if (run.Italic) rPr.Append(new Wp.Italic());
             if (run.Underline) rPr.Append(new Wp.Underline { Val = UnderlineValues.Single });
             if (run.Strikethrough) rPr.Append(new Strike());
             if (!string.IsNullOrWhiteSpace(run.TextColorHex))
@@ -331,7 +333,7 @@ public sealed class DocxService
         uint id = nextDrawingId++;
         string name = string.IsNullOrWhiteSpace(img.AltText) ? $"Image {id}" : img.AltText;
 
-        var drawing = new Drawing(
+        var drawing = new OpenXmlDrawing(
             new DW.Inline(
                 new DW.Extent { Cx = cx, Cy = cy },
                 new DW.EffectExtent { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
@@ -359,8 +361,8 @@ public sealed class DocxService
             {
                 Val = img.Alignment switch
                 {
-                    TextAlignment.Left => JustificationValues.Left,
-                    TextAlignment.Right => JustificationValues.Right,
+                    WpfTextAlignment.Left => JustificationValues.Left,
+                    WpfTextAlignment.Right => JustificationValues.Right,
                     _ => JustificationValues.Center
                 }
             },
@@ -518,7 +520,7 @@ public sealed class DocxService
         var wpfTable = new WpfTable
         {
             CellSpacing = 0,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(203, 213, 225)),
+            BorderBrush = new SolidColorBrush(WpfColor.FromRgb(203, 213, 225)),
             BorderThickness = new Thickness(0.75),
             Margin = new Thickness(0, 4, 0, 10)
         };
@@ -541,7 +543,7 @@ public sealed class DocxService
             {
                 var wpfCell = new WpfTableCell
                 {
-                    BorderBrush = new SolidColorBrush(Color.FromRgb(203, 213, 225)),
+                    BorderBrush = new SolidColorBrush(WpfColor.FromRgb(203, 213, 225)),
                     BorderThickness = new Thickness(0.5),
                     Padding = new Thickness(6, 4, 6, 4)
                 };
@@ -634,16 +636,16 @@ public sealed class DocxService
         if (pPr?.ParagraphBorders?.BottomBorder is not null && string.IsNullOrWhiteSpace(wpPara.InnerText))
         {
             wpfPara.Tag = "HR";
-            wpfPara.BorderBrush = new SolidColorBrush(Color.FromRgb(203, 213, 225));
+            wpfPara.BorderBrush = new SolidColorBrush(WpfColor.FromRgb(203, 213, 225));
             wpfPara.BorderThickness = new Thickness(0, 0, 0, 1);
             wpfPara.FontSize = 4;
             return wpfPara;
         }
 
         var jc = pPr?.Justification?.Val?.Value;
-        if (jc == JustificationValues.Center) wpfPara.TextAlignment = TextAlignment.Center;
-        else if (jc == JustificationValues.Right) wpfPara.TextAlignment = TextAlignment.Right;
-        else if (jc == JustificationValues.Both) wpfPara.TextAlignment = TextAlignment.Justify;
+        if (jc == JustificationValues.Center) wpfPara.TextAlignment = WpfTextAlignment.Center;
+        else if (jc == JustificationValues.Right) wpfPara.TextAlignment = WpfTextAlignment.Right;
+        else if (jc == JustificationValues.Both) wpfPara.TextAlignment = WpfTextAlignment.Justify;
 
         var afterRaw = pPr?.SpacingBetweenLines?.After?.Value;
         if (int.TryParse(afterRaw, out int afterTwips))
@@ -717,7 +719,7 @@ public sealed class DocxService
                 new SpacingBetweenLines { Before = beforeTwips, After = "80" },
                 new KeepNext()),
             new StyleRunProperties(
-                new Bold(),
+                new Wp.Bold(),
                 new Wp.Color { Val = hex },
                 new Wp.FontSize { Val = halfPts }))
         {
